@@ -505,6 +505,12 @@
     <string name="chat_mode_build">ساختن</string>
     <string name="chat_mode_plan">طرح‌ریزی</string>
     <string name="chat_agents_loading">در حال بارگذاری عامل‌ها…</string>
+    <string name="drawer_chats_loading">در حال آماده‌سازی عامل و بارگذاری گفتگوها…</string>
+    <string name="drawer_chats_loading_hint">کمی صبر کنید. گفتگوهای شما در این گوشی محفوظ است.</string>
+    <string name="drawer_chats_loading_saved_hint">این‌ها آخرین گفتگوهای ذخیره‌شده هستند.</string>
+    <string name="drawer_chats_failed">گفتگوها بارگذاری نشد</string>
+    <string name="drawer_chats_failed_hint">گفتگوهای شما هنوز در این گوشی است. برای تلاش دوباره بزنید.</string>
+    <string name="chat_history_agent_starting">در حال آماده‌سازی عامل و بارگذاری این گفتگو…</string>
     <string name="chat_agents_load_failed">بارگذاری عامل‌ها نشد. برای تلاش دوباره بزنید.</string>
     <string name="chat_mode_auto_accept">پذیرش خودکار</string>
     <string name="chat_auto_accept_short">خودکار</string>

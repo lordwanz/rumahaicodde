@@ -364,10 +364,10 @@ fun AndCodeApp(
     val schedules by scheduleViewModel.schedules.collectAsState()
     val scheduleRuns by scheduleViewModel.runs.collectAsState()
 
-    // A crash the user hit while away from a computer is only recoverable from here. Copying is
-    // what discards the record; closing the dialog only hides it, and the diagnostics sheet still
-    // has it until it has been copied or a later crash replaces it.
-    var lastCrash by remember { mutableStateOf(CrashLog.read(context)) }
+    // A crash the user hit while away from a computer is only recoverable from here. Closing the
+    // message is enough: it is not shown again for the same crash. The record itself stays in the
+    // diagnostics sheet until it is copied or a later crash replaces it.
+    var lastCrash by remember { mutableStateOf(CrashLog.readUnseen(context)) }
     lastCrash?.let { report ->
         CrashReportDialog(
             report = report,
@@ -375,7 +375,10 @@ fun AndCodeApp(
                 CrashLog.clear(context)
                 lastCrash = null
             },
-            onDismiss = { lastCrash = null },
+            onDismiss = {
+                CrashLog.markSeen(context, report)
+                lastCrash = null
+            },
         )
     }
 
@@ -1161,7 +1164,8 @@ fun AndCodeApp(
     val discoverySessions =
         remember(allSessions, recentSessions) {
             val visibleIds = browsableSessions(recentSessions).mapTo(HashSet()) { it.id }
-            allSessions.filter { it.session.id in visibleIds }
+            // A chat known only from the disk copy cannot be scanned yet; it joins once the agent lists it.
+            allSessions.filter { !it.fromCache && it.session.id in visibleIds }
         }
     val discoveryKey =
         remember(discoverySessions) {
@@ -1187,6 +1191,16 @@ fun AndCodeApp(
             val state = targetStates[target.id] ?: target.state.value
             DrawerAgent(target.id, agent).takeIf { state !is RuntimeState.Unavailable }
         }
+
+    val listedRuntimeIds by app.catalogRepository.listedRuntimeIds.collectAsState()
+    val chatsStatus =
+        drawerChatsStatus(
+            selectedRuntimeId = selectedRuntime?.id,
+            listedRuntimeIds = listedRuntimeIds,
+            runtimeState = selectedRuntime?.let { targetStates[it.id] ?: it.state.value },
+            catalogRefreshing = runtimeCatalogState.isRefreshing,
+            catalogFailed = runtimeCatalogState.error != null,
+        )
 
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val drawerScope = rememberCoroutineScope()
@@ -1330,6 +1344,8 @@ fun AndCodeApp(
                                 navController.navigate(route) { launchSingleTop = true }
                             },
                             onBwBills = { closeDrawer() },
+                            chatsStatus = chatsStatus,
+                            onRetryChats = app.catalogRepository::refresh,
                             onDeleteSession = { sessionId -> removals.remove(sessionId, RemovalKind.DELETE) },
                             onArchiveSession = { sessionId -> removals.remove(sessionId, RemovalKind.ARCHIVE) },
                             onRenameSession = { sessionId, runtimeId, title ->

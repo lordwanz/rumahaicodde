@@ -447,6 +447,12 @@
     <string name="chat_mode_build">Bangun</string>
     <string name="chat_mode_plan">Rencana</string>
     <string name="chat_agents_loading">Memuat agen…</string>
+    <string name="drawer_chats_loading">Menyiapkan agen, memuat chat…</string>
+    <string name="drawer_chats_loading_hint">Tunggu sebentar. Chat kamu tetap aman di HP ini.</string>
+    <string name="drawer_chats_loading_saved_hint">Yang tampil ini daftar chat terakhir.</string>
+    <string name="drawer_chats_failed">Daftar chat belum termuat</string>
+    <string name="drawer_chats_failed_hint">Chat kamu tetap ada di HP ini. Ketuk untuk coba lagi.</string>
+    <string name="chat_history_agent_starting">Menyiapkan agen, memuat isi chat…</string>
     <string name="chat_agents_load_failed">Gagal memuat agen. Ketuk untuk mencoba lagi.</string>
     <string name="chat_mode_auto_accept">Terima otomatis</string>
     <string name="chat_auto_accept_short">Otomatis</string>

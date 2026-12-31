@@ -39,6 +39,20 @@ object CrashLog {
         runCatching { file(context).delete() }
     }
 
+    /** [read], unless the user already closed the message about this very crash. */
+    fun readUnseen(context: Context): String? =
+        read(context)?.takeIf { report ->
+            runCatching { seenFile(context).readText() }.getOrNull() != report.hashCode().toString()
+        }
+
+    /** Remembers that the user closed the message about [report], so it is not shown at every launch. */
+    fun markSeen(
+        context: Context,
+        report: String,
+    ) {
+        runCatching { seenFile(context).writeText(report.hashCode().toString()) }
+    }
+
     private fun write(
         context: Context,
         thread: Thread,
@@ -73,6 +87,8 @@ object CrashLog {
     }
 
     private fun file(context: Context): File = File(File(context.filesDir, "diagnostics"), "last-crash.txt")
+
+    private fun seenFile(context: Context): File = File(File(context.filesDir, "diagnostics"), "last-crash-seen.txt")
 
     private const val MEGABYTE = 1024L * 1024L
 

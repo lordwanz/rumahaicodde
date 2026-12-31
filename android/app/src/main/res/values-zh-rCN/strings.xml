@@ -509,6 +509,12 @@
     <string name="chat_mode_build">构建</string>
     <string name="chat_mode_plan">计划</string>
     <string name="chat_agents_loading">正在加载智能体…</string>
+    <string name="drawer_chats_loading">正在准备智能体并加载聊天…</string>
+    <string name="drawer_chats_loading_hint">请稍候。你的聊天安全保存在此手机上。</string>
+    <string name="drawer_chats_loading_saved_hint">以下是上次保存的聊天。</string>
+    <string name="drawer_chats_failed">无法加载聊天</string>
+    <string name="drawer_chats_failed_hint">你的聊天仍在此手机上。点按重试。</string>
+    <string name="chat_history_agent_starting">正在准备智能体并加载此聊天…</string>
     <string name="chat_agents_load_failed">无法加载智能体，点按重试。</string>
     <string name="chat_mode_auto_accept">自动接受</string>
     <string name="chat_auto_accept_short">自动</string>

@@ -47,7 +47,8 @@ class SessionAutoArchiver(
         val active = activeSessionIds()
         val candidates =
             sessions.filterNot {
-                it.session.id in active || it.session.id in prefs.pinnedSessionIds || it.session.id in alreadyArchived
+                // A chat known only from the disk copy may have been used since it was written.
+                it.fromCache || it.session.id in active || it.session.id in prefs.pinnedSessionIds || it.session.id in alreadyArchived
             }
 
         val stale =

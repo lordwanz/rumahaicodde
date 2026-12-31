@@ -511,6 +511,12 @@
     <string name="chat_mode_build">ビルド</string>
     <string name="chat_mode_plan">計画</string>
     <string name="chat_agents_loading">エージェントを読み込み中…</string>
+    <string name="drawer_chats_loading">エージェントを準備中、チャットを読み込み中…</string>
+    <string name="drawer_chats_loading_hint">少々お待ちください。チャットはこの端末に保存されています。</string>
+    <string name="drawer_chats_loading_saved_hint">前回保存されたチャットを表示しています。</string>
+    <string name="drawer_chats_failed">チャットを読み込めませんでした</string>
+    <string name="drawer_chats_failed_hint">チャットはこの端末に残っています。タップして再試行してください。</string>
+    <string name="chat_history_agent_starting">エージェントを準備中、このチャットを読み込み中…</string>
     <string name="chat_agents_load_failed">エージェントを読み込めませんでした。タップして再試行。</string>
     <string name="chat_mode_auto_accept">自動承認</string>
     <string name="chat_auto_accept_short">自動</string>

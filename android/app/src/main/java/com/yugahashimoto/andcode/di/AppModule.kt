@@ -14,6 +14,7 @@ import com.yugahashimoto.andcode.data.repository.PullRequestSessionStore
 import com.yugahashimoto.andcode.data.repository.PullRequestStatusRepository
 import com.yugahashimoto.andcode.data.repository.RuntimeActivityRepository
 import com.yugahashimoto.andcode.data.repository.RuntimeCatalogRepository
+import com.yugahashimoto.andcode.data.repository.SessionListCache
 import com.yugahashimoto.andcode.data.settings.AppPreferencesRepository
 import com.yugahashimoto.andcode.data.settings.DraftRepository
 import com.yugahashimoto.andcode.data.settings.DraftStore
@@ -245,6 +246,7 @@ val appModule =
                 scope = get(),
                 providerCache = ProviderCatalogCache(cacheDir, cacheJson),
                 agentCache = AgentCatalogCache(cacheDir, cacheJson),
+                sessionCache = SessionListCache(cacheDir, cacheJson),
                 messages = get<AndroidRuntimeCatalogMessages>(),
             )
         }

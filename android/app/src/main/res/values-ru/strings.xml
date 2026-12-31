@@ -533,6 +533,12 @@
     <string name="chat_mode_build">Сборка</string>
     <string name="chat_mode_plan">План</string>
     <string name="chat_agents_loading">Загрузка агентов…</string>
+    <string name="drawer_chats_loading">Подготовка агента, загрузка чатов…</string>
+    <string name="drawer_chats_loading_hint">Подождите немного. Ваши чаты сохранены на этом телефоне.</string>
+    <string name="drawer_chats_loading_saved_hint">Показаны последние сохранённые чаты.</string>
+    <string name="drawer_chats_failed">Не удалось загрузить чаты</string>
+    <string name="drawer_chats_failed_hint">Ваши чаты остались на этом телефоне. Нажмите, чтобы повторить.</string>
+    <string name="chat_history_agent_starting">Подготовка агента, загрузка этого чата…</string>
     <string name="chat_agents_load_failed">Не удалось загрузить агентов. Нажмите, чтобы повторить.</string>
     <string name="chat_mode_auto_accept">Автоприём</string>
     <string name="chat_auto_accept_short">Авто</string>

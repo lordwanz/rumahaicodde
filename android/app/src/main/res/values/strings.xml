@@ -505,6 +505,12 @@
     <string name="chat_mode_build">Build</string>
     <string name="chat_mode_plan">Plan</string>
     <string name="chat_agents_loading">Loading agents…</string>
+    <string name="drawer_chats_loading">Preparing the agent, loading chats…</string>
+    <string name="drawer_chats_loading_hint">One moment. Your chats are safe on this phone.</string>
+    <string name="drawer_chats_loading_saved_hint">These are your latest saved chats.</string>
+    <string name="drawer_chats_failed">Couldn\'t load the chats</string>
+    <string name="drawer_chats_failed_hint">Your chats are still on this phone. Tap to try again.</string>
+    <string name="chat_history_agent_starting">Preparing the agent, loading this chat…</string>
     <string name="chat_agents_load_failed">Couldn\'t load agents. Tap to retry.</string>
     <string name="chat_mode_auto_accept">Auto accept</string>
     <string name="chat_auto_accept_short">Auto</string>
