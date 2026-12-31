@@ -33,6 +33,7 @@ import com.yugahashimoto.andcode.data.repository.PullRequestStatusRepository
 import com.yugahashimoto.andcode.data.repository.RuntimeActivityRepository
 import com.yugahashimoto.andcode.data.repository.RuntimeCatalogRepository
 import com.yugahashimoto.andcode.data.repository.SessionAutoArchiver
+import com.yugahashimoto.andcode.data.repository.SessionListCache
 import com.yugahashimoto.andcode.data.repository.SessionPullRequestDiscovery
 import com.yugahashimoto.andcode.data.repository.UsageRepository
 import com.yugahashimoto.andcode.data.schedule.ScheduleRepository
@@ -680,6 +681,7 @@ class AndCodeApplication : Application() {
                 scope = applicationScope,
                 providerCache = ProviderCatalogCache(catalogCacheDir, catalogCacheJson),
                 agentCache = AgentCatalogCache(catalogCacheDir, catalogCacheJson),
+                sessionCache = SessionListCache(catalogCacheDir, catalogCacheJson),
                 messages = AndroidRuntimeCatalogMessages(this),
             )
         // Publish a newly fetched Claude Code model list as soon as the background exchange
@@ -732,6 +734,7 @@ class AndCodeApplication : Application() {
                 },
                 unreadStore = settings,
                 messages = AndroidRuntimeActivityMessages(this),
+                onSessionChanged = catalogRepository::noteSession,
             )
         SessionAutoArchiver(
             registry = runtimeRegistry,

@@ -1,6 +1,7 @@
 package com.yugahashimoto.andcode.data.repository
 
 import com.yugahashimoto.andcode.core.api.OpenCodeEvent
+import com.yugahashimoto.andcode.core.api.OpenCodeSession
 import com.yugahashimoto.andcode.core.api.PermissionRequest
 import com.yugahashimoto.andcode.core.api.QuestionRequest
 import com.yugahashimoto.andcode.core.api.sessionIdOrNull
@@ -107,6 +108,8 @@ class RuntimeActivityRepository(
     private val unreadStore: UnreadSessionStore? = null,
     private val messages: RuntimeActivityMessages = RuntimeActivityMessages,
     private val transportResumeDelaysMillis: List<Long> = DEFAULT_TRANSPORT_RESUME_DELAYS_MILLIS,
+    /** A chat was created or its details changed, with the runtime that owns it. */
+    private val onSessionChanged: (runtimeId: String, session: OpenCodeSession) -> Unit = { _, _ -> },
 ) {
     init {
         require(retryDelayMillis >= 0L)
@@ -517,8 +520,14 @@ class RuntimeActivityRepository(
     ) {
         when (event) {
             OpenCodeEvent.ServerConnected -> appendLog(messages.eventConnectedTitle, messages.eventConnectedDetail)
-            is OpenCodeEvent.SessionCreated -> rememberParent(event.session.id, event.session.parentId)
-            is OpenCodeEvent.SessionUpdated -> rememberParent(event.session.id, event.session.parentId)
+            is OpenCodeEvent.SessionCreated -> {
+                rememberParent(event.session.id, event.session.parentId)
+                onSessionChanged(target.id, event.session)
+            }
+            is OpenCodeEvent.SessionUpdated -> {
+                rememberParent(event.session.id, event.session.parentId)
+                onSessionChanged(target.id, event.session)
+            }
             is OpenCodeEvent.MessagePartUpdated -> {
                 val sessionId = event.part.sessionId ?: return
                 activateSession(target, sessionId)

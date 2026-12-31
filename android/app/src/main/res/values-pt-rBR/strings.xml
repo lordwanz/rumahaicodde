@@ -525,6 +525,12 @@
     <string name="chat_mode_build">Construir</string>
     <string name="chat_mode_plan">Planejar</string>
     <string name="chat_agents_loading">Carregando agentes…</string>
+    <string name="drawer_chats_loading">Preparando o agente, carregando chats…</string>
+    <string name="drawer_chats_loading_hint">Um momento. Seus chats estão seguros neste celular.</string>
+    <string name="drawer_chats_loading_saved_hint">Estes são seus últimos chats salvos.</string>
+    <string name="drawer_chats_failed">Não foi possível carregar os chats</string>
+    <string name="drawer_chats_failed_hint">Seus chats continuam neste celular. Toque para tentar de novo.</string>
+    <string name="chat_history_agent_starting">Preparando o agente, carregando este chat…</string>
     <string name="chat_agents_load_failed">Não foi possível carregar os agentes. Toque para tentar novamente.</string>
     <string name="chat_mode_auto_accept">Aceitação automática</string>
     <string name="chat_auto_accept_short">Auto</string>

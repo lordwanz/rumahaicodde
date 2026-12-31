@@ -549,6 +549,12 @@
     <string name="chat_mode_build">بناء</string>
     <string name="chat_mode_plan">تخطيط</string>
     <string name="chat_agents_loading">جارٍ تحميل الوكلاء…</string>
+    <string name="drawer_chats_loading">جارٍ تجهيز الوكيل وتحميل الدردشات…</string>
+    <string name="drawer_chats_loading_hint">لحظة من فضلك. دردشاتك محفوظة على هذا الهاتف.</string>
+    <string name="drawer_chats_loading_saved_hint">هذه آخر الدردشات المحفوظة.</string>
+    <string name="drawer_chats_failed">تعذّر تحميل الدردشات</string>
+    <string name="drawer_chats_failed_hint">دردشاتك ما زالت على هذا الهاتف. اضغط للمحاولة مجددًا.</string>
+    <string name="chat_history_agent_starting">جارٍ تجهيز الوكيل وتحميل هذه الدردشة…</string>
     <string name="chat_agents_load_failed">تعذّر تحميل الوكلاء. انقر لإعادة المحاولة.</string>
     <string name="chat_mode_auto_accept">قبول تلقائي</string>
     <string name="chat_auto_accept_short">تلقائي</string>

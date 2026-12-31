@@ -448,6 +448,12 @@
     <string name="chat_mode_build">বিল্ড</string>
     <string name="chat_mode_plan">প্ল্যান</string>
     <string name="chat_agents_loading">এজেন্ট লোড হচ্ছে…</string>
+    <string name="drawer_chats_loading">এজেন্ট প্রস্তুত হচ্ছে, চ্যাট লোড হচ্ছে…</string>
+    <string name="drawer_chats_loading_hint">একটু অপেক্ষা করুন। আপনার চ্যাট এই ফোনে নিরাপদ আছে।</string>
+    <string name="drawer_chats_loading_saved_hint">এগুলো আপনার সর্বশেষ সংরক্ষিত চ্যাট।</string>
+    <string name="drawer_chats_failed">চ্যাট লোড করা যায়নি</string>
+    <string name="drawer_chats_failed_hint">আপনার চ্যাট এই ফোনেই আছে। আবার চেষ্টা করতে ট্যাপ করুন।</string>
+    <string name="chat_history_agent_starting">এজেন্ট প্রস্তুত হচ্ছে, এই চ্যাট লোড হচ্ছে…</string>
     <string name="chat_agents_load_failed">এজেন্ট লোড করা যায়নি। আবার চেষ্টা করতে ট্যাপ করুন।</string>
     <string name="chat_mode_auto_accept">স্বয়ংক্রিয় গ্রহণ</string>
     <string name="chat_auto_accept_short">স্বয়ংক্রিয়</string>

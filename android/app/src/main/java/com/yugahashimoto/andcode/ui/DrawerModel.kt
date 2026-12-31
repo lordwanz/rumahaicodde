@@ -3,6 +3,7 @@ package com.yugahashimoto.andcode.ui
 import com.yugahashimoto.andcode.core.api.PullRequestStatus
 import com.yugahashimoto.andcode.data.repository.RuntimeSessionRef
 import com.yugahashimoto.andcode.runtime.LocalAgent
+import com.yugahashimoto.andcode.runtime.RuntimeState
 import com.yugahashimoto.andcode.runtime.WorkspaceRef
 import com.yugahashimoto.andcode.ui.components.SessionStatus
 import kotlinx.coroutines.flow.Flow
@@ -36,6 +37,38 @@ data class DrawerRecentSession(
     /** Pinned chats live in their own section and are exempt from the unpinned cap. */
     val isPinned: Boolean = false,
 )
+
+/** Whether the drawer's chat list is the runtime's own answer, or still on its way. */
+enum class DrawerChatsStatus {
+    READY,
+
+    /** The agent is starting; what is listed (if anything) is the copy from the last run. */
+    LOADING,
+
+    /** The agent could not be reached, so the list cannot be trusted to be complete. */
+    FAILED,
+}
+
+/**
+ * What the drawer should say about its chat list.
+ *
+ * An empty list while the on-device server starts used to look exactly like a wiped history, so
+ * anything short of an answer from [selectedRuntimeId] is said out loud. A runtime that is not
+ * installed has no chats to wait for.
+ */
+internal fun drawerChatsStatus(
+    selectedRuntimeId: String?,
+    listedRuntimeIds: Set<String>,
+    runtimeState: RuntimeState?,
+    catalogRefreshing: Boolean,
+    catalogFailed: Boolean,
+): DrawerChatsStatus =
+    when {
+        selectedRuntimeId == null || selectedRuntimeId in listedRuntimeIds -> DrawerChatsStatus.READY
+        runtimeState == null || runtimeState is RuntimeState.Unavailable -> DrawerChatsStatus.READY
+        catalogFailed && !catalogRefreshing && runtimeState != RuntimeState.Connecting -> DrawerChatsStatus.FAILED
+        else -> DrawerChatsStatus.LOADING
+    }
 
 /** An agent offered by the drawer's switcher. */
 data class DrawerAgent(

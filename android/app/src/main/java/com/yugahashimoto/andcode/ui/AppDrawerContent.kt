@@ -85,6 +85,9 @@ fun AppDrawerContent(
     showImportFromTerminal: Boolean = false,
     importingFromTerminal: Boolean = false,
     onImportFromTerminal: () -> Unit = {},
+    /** Whether [recentSessions] is complete, still loading, or could not be loaded. */
+    chatsStatus: DrawerChatsStatus = DrawerChatsStatus.READY,
+    onRetryChats: () -> Unit = {},
     drawerOpen: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
@@ -210,6 +213,12 @@ fun AppDrawerContent(
                         onClick = onImportFromTerminal,
                     )
                 }
+
+                DrawerChatsStatusRow(
+                    status = chatsStatus,
+                    showingSavedChats = recentSessions.isNotEmpty(),
+                    onRetry = onRetryChats,
+                )
 
                 if (recentSessions.isNotEmpty()) {
                     Box(modifier = Modifier.onPlaced { searchFieldTop = it.positionInParent().y.toInt() }) {

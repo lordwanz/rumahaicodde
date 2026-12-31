@@ -23,6 +23,9 @@ import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
+import java.io.InterruptedIOException
+import java.net.SocketTimeoutException
+import java.util.concurrent.TimeUnit
 
 /** Which HTTP API a server speaks. V2 servers answer under the `api/` prefix; V1 servers answer the legacy routes. */
 enum class OpenCodeProtocol { V1, V2 }
@@ -381,10 +384,31 @@ class ProtocolDetectingOpenCodeApi(
                     }
                 }
                 .build()
-        httpClient.newCall(request).execute().use { response ->
-            return ProbeResponse(response.code, response.body?.string().orEmpty())
+        // A request that reaches the on-device server in the instant it opens its port is
+        // accepted and then never answered. This probe is the first request after every start, so it
+        // used to sit there for the whole 120 s read timeout while the server was fine for everyone
+        // else, and the chats stayed away for two minutes. Asking again soon gets past it; the waits
+        // grow so a server that is merely busy still gets its time in the last, unlimited try.
+        if (baseUrl.host in LOOPBACK_HOSTS) {
+            LOOPBACK_PROBE_TIMEOUTS_SECONDS.forEach { seconds ->
+                try {
+                    return execute(httpClient.newBuilder().callTimeout(seconds, TimeUnit.SECONDS).build(), request)
+                } catch (error: InterruptedIOException) {
+                    // Only our own limit is worth another try; the client's own timeout is final.
+                    if (error is SocketTimeoutException) throw error
+                }
+            }
         }
+        return execute(httpClient, request)
     }
+
+    private fun execute(
+        client: OkHttpClient,
+        request: Request,
+    ): ProbeResponse =
+        client.newCall(request).execute().use { response ->
+            ProbeResponse(response.code, response.body?.string().orEmpty())
+        }
 
     private class ProbeResponse(val code: Int, val body: String)
 
@@ -412,6 +436,9 @@ class ProtocolDetectingOpenCodeApi(
 
     private companion object {
         const val UNAUTHORIZED_TAG = "UnauthorizedError"
+
+        val LOOPBACK_HOSTS = setOf("127.0.0.1", "localhost", "::1")
+        val LOOPBACK_PROBE_TIMEOUTS_SECONDS = listOf(3L, 6L, 12L, 25L)
 
         /** Strict parsing, so an HTML page is never accepted as JSON by the lenient default. */
         val probeJson: Json = Json { ignoreUnknownKeys = true }

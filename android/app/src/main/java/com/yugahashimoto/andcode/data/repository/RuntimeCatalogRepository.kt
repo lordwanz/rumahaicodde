@@ -7,6 +7,7 @@ import com.yugahashimoto.andcode.core.api.ProviderCatalog
 import com.yugahashimoto.andcode.core.api.selectablePrimaryAgents
 import com.yugahashimoto.andcode.runtime.LocalAgent
 import com.yugahashimoto.andcode.runtime.RuntimeRegistry
+import com.yugahashimoto.andcode.runtime.RuntimeState
 import com.yugahashimoto.andcode.runtime.RuntimeTarget
 import com.yugahashimoto.andcode.runtime.WorkspaceRef
 import kotlinx.coroutines.CoroutineScope
@@ -28,6 +29,12 @@ data class RuntimeSessionRef(
     val runtimeId: String,
     val agent: LocalAgent?,
     val session: OpenCodeSession,
+    /**
+     * True while this is only the copy kept on disk from an earlier run: the runtime that owns the
+     * chat is still starting and has not listed its chats yet. Safe to show and to open, but not a
+     * basis for changing anything (archiving) or for work that needs the server.
+     */
+    val fromCache: Boolean = false,
 )
 
 data class RuntimeCatalogState(
@@ -56,6 +63,7 @@ class RuntimeCatalogRepository(
     private val scope: CoroutineScope,
     private val providerCache: ProviderCatalogCache? = null,
     private val agentCache: AgentCatalogCache? = null,
+    private val sessionCache: SessionListCache? = null,
     private val messages: RuntimeCatalogMessages = RuntimeCatalogMessages,
 ) {
     private val mutableState = MutableStateFlow(RuntimeCatalogState(runtime = registry.selected.value))
@@ -97,6 +105,17 @@ class RuntimeCatalogRepository(
      * entry keeps the runtime it came from so a chat can be opened on the agent that owns it.
      */
     val allSessions: StateFlow<List<RuntimeSessionRef>> = mutableAllSessions.asStateFlow()
+
+    private val mutableListedRuntimeIds = MutableStateFlow<Set<String>>(emptySet())
+
+    /**
+     * Runtimes that have listed their chats since the app started. Until a runtime is in here, an
+     * empty or short [allSessions] means "not known yet" and must not be shown as "no chats".
+     */
+    val listedRuntimeIds: StateFlow<Set<String>> = mutableListedRuntimeIds.asStateFlow()
+
+    /** Guards [mutableAllSessions] with [mutableListedRuntimeIds], so a late cache read cannot undo a real answer. */
+    private val sessionListLock = Any()
 
     init {
         scope.launch {
@@ -141,21 +160,77 @@ class RuntimeCatalogRepository(
     fun refreshAllSessions() {
         scope.launch {
             val targets = registry.targets.value
+            showCachedSessions(targets)
             val loaded =
                 supervisorScope {
                     targets
                         .map { target -> async { target to runCatching { target.listSessions() } } }
                         .map { it.await() }
                 }
+            synchronized(sessionListLock) {
+                val answered = loaded.filter { (_, result) -> result.isSuccess }.map { (target, _) -> target.id }
+                mutableListedRuntimeIds.update { it + answered }
+                mutableAllSessions.update { current ->
+                    val known = current.groupBy { it.runtimeId }
+                    loaded
+                        .flatMap { (target, result) ->
+                            result.fold(
+                                onSuccess = { sessions -> sessions.map { RuntimeSessionRef(target.id, target.agent, it) } },
+                                onFailure = { known[target.id].orEmpty() },
+                            )
+                        }.sortedNewestFirst()
+                }
+            }
+            loaded.forEach { (target, result) -> result.getOrNull()?.let { sessionCache?.write(target.id, it) } }
+        }
+    }
+
+    /**
+     * Takes in a chat the runtime just announced as created or changed, without asking it for the
+     * whole list: right after a prompt is sent the on-device server is too busy to answer that for
+     * a good while, and an app ended in that window forgot the very chat the user had just started.
+     * Only a new chat or a new title/folder counts; every reply also moves the last-activity time,
+     * and rebuilding the drawer for that would be constant.
+     */
+    fun noteSession(
+        runtimeId: String,
+        session: OpenCodeSession,
+    ) {
+        if (session.id.isBlank() || session.parentId != null || session.time.archived != null) return
+        val target = registry.target(runtimeId) ?: return
+        synchronized(sessionListLock) {
+            val known = mutableAllSessions.value.firstOrNull { it.runtimeId == runtimeId && it.session.id == session.id }
+            if (known != null && known.session.title == session.title && known.session.directory == session.directory) return
             mutableAllSessions.update { current ->
-                val known = current.groupBy { it.runtimeId }
-                loaded
-                    .flatMap { (target, result) ->
-                        result.fold(
-                            onSuccess = { sessions -> sessions.map { RuntimeSessionRef(target.id, target.agent, it) } },
-                            onFailure = { known[target.id].orEmpty() },
-                        )
-                    }.sortedNewestFirst()
+                (current.filterNot { it.runtimeId == runtimeId && it.session.id == session.id } + RuntimeSessionRef(runtimeId, target.agent, session))
+                    .sortedNewestFirst()
+            }
+        }
+        val cache = sessionCache ?: return
+        scope.launch {
+            cache.write(runtimeId, mutableAllSessions.value.filter { it.runtimeId == runtimeId }.map { it.session })
+        }
+    }
+
+    /**
+     * Fills in the chats kept on disk for every runtime that has not answered yet, so the drawer is
+     * not empty while the on-device server starts. A runtime that is not installed is left out: its
+     * chats could not be opened.
+     */
+    private fun showCachedSessions(targets: List<RuntimeTarget>) {
+        val cache = sessionCache ?: return
+        targets.forEach { target ->
+            if (target.id in mutableListedRuntimeIds.value || target.state.value is RuntimeState.Unavailable) return@forEach
+            val cached = cache.read(target.id)?.takeIf { it.isNotEmpty() } ?: return@forEach
+            synchronized(sessionListLock) {
+                if (target.id in mutableListedRuntimeIds.value) return@forEach
+                mutableAllSessions.update { current ->
+                    if (current.any { it.runtimeId == target.id }) {
+                        current
+                    } else {
+                        (current + cached.map { RuntimeSessionRef(target.id, target.agent, it, fromCache = true) }).sortedNewestFirst()
+                    }
+                }
             }
         }
     }
@@ -167,10 +242,14 @@ class RuntimeCatalogRepository(
     ) {
         val sessions = read.getOrNull() ?: return
         if (registry.targets.value.none { it.id == target.id }) return
-        mutableAllSessions.update { current ->
-            (current.filterNot { it.runtimeId == target.id } + sessions.map { RuntimeSessionRef(target.id, target.agent, it) })
-                .sortedNewestFirst()
+        synchronized(sessionListLock) {
+            mutableListedRuntimeIds.update { it + target.id }
+            mutableAllSessions.update { current ->
+                (current.filterNot { it.runtimeId == target.id } + sessions.map { RuntimeSessionRef(target.id, target.agent, it) })
+                    .sortedNewestFirst()
+            }
         }
+        sessionCache?.write(target.id, sessions)
     }
 
     fun refreshProvidersOnly() {

@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.outlined.Inbox
@@ -743,6 +744,64 @@ internal fun DrawerSearchMessagesRow(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+/**
+ * Says that the chat list is still on its way, or could not be read, so an empty drawer is never
+ * mistaken for a lost history. Nothing is shown once the agent has listed its chats.
+ */
+@Composable
+internal fun DrawerChatsStatusRow(
+    status: DrawerChatsStatus,
+    showingSavedChats: Boolean,
+    onRetry: () -> Unit,
+) {
+    if (status != DrawerChatsStatus.READY) {
+        val failed = status == DrawerChatsStatus.FAILED
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Spacing.sm)
+                    .clip(AppShapes.md)
+                    .clickable(enabled = failed, onClick = onRetry)
+                    .padding(horizontal = Spacing.md, vertical = 10.dp)
+                    .testTag("drawer-chats-status"),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            Box(modifier = Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+                if (failed) {
+                    Icon(
+                        Icons.Default.Refresh,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                } else {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(if (failed) R.string.drawer_chats_failed else R.string.drawer_chats_loading),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text =
+                        stringResource(
+                            when {
+                                failed -> R.string.drawer_chats_failed_hint
+                                showingSavedChats -> R.string.drawer_chats_loading_saved_hint
+                                else -> R.string.drawer_chats_loading_hint
+                            },
+                        ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 

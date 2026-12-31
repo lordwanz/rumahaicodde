@@ -61,6 +61,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import java.io.IOException
 import java.util.UUID
 
 enum class ToolStatus { PENDING, RUNNING, COMPLETED, ERROR, UNKNOWN }
@@ -300,6 +301,10 @@ private const val TRANSIENT_RECOVERY_MAX_BACKOFF_MS = 30_000L
 private const val TRANSIENT_RECOVERY_MAX_ATTEMPTS = 20
 private const val HEALTH_CHECK_ATTEMPTS = 15
 private const val HEALTH_CHECK_DELAY_MS = 2000L
+
+/** How long opening a chat waits for a runtime that is still starting: 40 tries, 2.5 s apart. */
+private const val HISTORY_START_RETRIES = 40
+private const val HISTORY_START_RETRY_DELAY_MS = 2_500L
 private const val PENDING_QUESTION_REFRESH_ATTEMPTS = 3
 private const val PENDING_QUESTION_REFRESH_RETRY_DELAY_MS = 3000L
 
@@ -1329,7 +1334,7 @@ class ChatViewModel(
         // cannot make the in-flight reload drop the bubble it had already drawn.
         val retainedQueuedTexts = heldQueuedTexts(sessionId)
         viewModelScope.launch {
-            runCatching { currentBackend.listMessages(sessionId) }
+            loadHistory(currentBackend, sessionId)
                 .onSuccess { messages ->
                     if (_uiState.value.sessionId != sessionId) return@onSuccess
                     val selectedModel =
@@ -1374,11 +1379,36 @@ class ChatViewModel(
                     }
                 }
                 .onFailure { error ->
+                    // The user has moved on to another chat; this one's failure is not that chat's.
+                    if (_uiState.value.sessionId != sessionId) return@onFailure
                     _uiState.update {
                         it.copy(isLoadingHistory = false, error = error.safeMessage("OpenCode operation failed"))
                     }
                 }
         }
+    }
+
+    /**
+     * Reads [sessionId]'s transcript, waiting for a runtime that is still starting.
+     *
+     * The drawer lists the chats of the last run before the on-device server is up, so a chat can be
+     * opened when nothing answers yet. Failing at once would show an error in place of a history that
+     * is there a moment later. Only a connection that could not be made is retried, and only until
+     * this screen has reached the runtime once: any real answer, an error included, is final.
+     */
+    private suspend fun loadHistory(
+        currentBackend: OpenCodeBackend,
+        sessionId: String,
+    ): Result<List<OpenCodeMessage>> {
+        var result = runCatching { currentBackend.listMessages(sessionId) }
+        repeat(HISTORY_START_RETRIES) {
+            val error = result.exceptionOrNull() ?: return result
+            val starting = !_uiState.value.isConnected && error is IOException
+            if (!starting || _uiState.value.sessionId != sessionId) return result
+            delay(HISTORY_START_RETRY_DELAY_MS)
+            result = runCatching { currentBackend.listMessages(sessionId) }
+        }
+        return result
     }
 
     /**

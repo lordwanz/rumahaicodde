@@ -622,7 +622,7 @@ fun ChatHomeScreen(
             }
             Box(modifier = Modifier.weight(1f)) {
                 when {
-                    state.isLoadingHistory -> LoadingState()
+                    state.isLoadingHistory -> LoadingState(agentStarting = !state.isConnected)
                     runtimeNotReady ->
                         RuntimeSetupRequiredState(
                             onOpenLocalSetup = onOpenLocalSetup,
@@ -1549,9 +1549,22 @@ private fun StickyTodoBar(
 }
 
 @Composable
-private fun LoadingState() {
+private fun LoadingState(agentStarting: Boolean = false) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.dp)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.dp)
+            // Starting the agent can take a minute; a bare spinner for that long reads as stuck.
+            if (agentStarting) {
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = stringResource(R.string.chat_history_agent_starting),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 32.dp),
+                )
+            }
+        }
     }
 }
 
